@@ -14,55 +14,140 @@ from src.insights import recent_change, seasonality
 
 st.set_page_config(page_title="Demand Forecasting Studio", page_icon="📈", layout="wide")
 
-# ---------- look and feel ----------
-PURPLE, BLUE, TEAL, AMBER, PINK = "#6D28D9", "#2563EB", "#0EA5A4", "#F59E0B", "#EC4899"
-LAV, INK, GREY, GRID = "#C4B5FD", "#1F1B2E", "#6B6580", "#ECE8FA"
+# ---------- look and feel: dark "control room" theme, every colour set explicitly ----------
+ACCENT, VIOLET, BLUE, GREEN, AMBER, PINK = "#22D3EE", "#8B5CF6", "#3B82F6", "#34D399", "#FBBF24", "#F472B6"
+DIM, TEXT, MUTED, GRID = "#41508F", "#EAF0FF", "#A5B1DB", "rgba(148,163,255,0.13)"
+PURPLE, LAV, INK, GREY = ACCENT, DIM, TEXT, MUTED      # names used by the charts below
 CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
-px.defaults.template = "plotly_white"
-px.defaults.color_discrete_sequence = [PURPLE, BLUE, TEAL, AMBER, PINK]
+px.defaults.template = "plotly_dark"
+px.defaults.color_discrete_sequence = [ACCENT, VIOLET, PINK, AMBER, GREEN, BLUE]
 
 st.markdown("""
 <style>
-.stApp {background: linear-gradient(180deg,#F3F0FF 0%,#FBFAFF 320px,#FFFFFF 100%);}
-.block-container {padding-top: 1.2rem; max-width: 1280px;}
-header[data-testid="stHeader"] {background: transparent;}
-.hero {background: radial-gradient(circle at 92% 20%, rgba(255,255,255,.22), transparent 38%),
-       linear-gradient(120deg,#6D28D9,#4F46E5 55%,#2563EB);
-       border-radius: 24px; padding: 28px 34px; color: #fff; margin-bottom: 16px;
-       box-shadow: 0 10px 30px rgba(79,70,229,.28);}
-.hero h1 {color:#fff; font-size: 2rem; margin:0; padding:0; font-weight:800;}
-.hero p {margin:6px 0 0 0; opacity:.9; font-size: 1rem;}
-.hero .pill {display:inline-block; background:rgba(255,255,255,.18); border-radius:999px;
-       padding:4px 12px; font-size:.8rem; margin-top:12px;}
-div[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 18px; background:#fff;
-       border: 1px solid #ECE8FA; box-shadow: 0 2px 10px rgba(60,30,120,.06);}
-div[role="tablist"] {gap: 8px; flex-wrap: wrap; border-bottom: none !important;}
-button[data-baseweb="tab"], div[data-testid="stTab"] {background:#fff; border:1px solid #E4DDF5 !important;
-       border-radius:999px !important; padding: 8px 18px; height:auto;}
-button[data-baseweb="tab"] p, div[data-testid="stTab"] p {font-weight:600; color:#4B4563; font-size:.95rem;}
+:root {color-scheme: dark;}
+html, body, .stApp {background:#060914 !important; color:#EAF0FF;}
+.stApp {background:
+    radial-gradient(900px 500px at 8% -5%, rgba(139,92,246,.28), transparent 60%),
+    radial-gradient(800px 500px at 95% 0%, rgba(34,211,238,.20), transparent 60%),
+    radial-gradient(700px 600px at 50% 110%, rgba(59,130,246,.15), transparent 60%),
+    linear-gradient(rgba(148,163,255,.045) 1px, transparent 1px) 0 0/44px 44px,
+    linear-gradient(90deg, rgba(148,163,255,.045) 1px, transparent 1px) 0 0/44px 44px,
+    #060914 !important;}
+.block-container {max-width:100% !important; padding:1rem 2.2rem 3rem 2.2rem !important;}
+header[data-testid="stHeader"] {background:transparent !important;}
+footer, #MainMenu, [data-testid="stDecoration"] {display:none !important;}
+::-webkit-scrollbar {width:10px;height:10px} ::-webkit-scrollbar-thumb {background:#2A3568;border-radius:9px}
+
+/* ---- all normal text readable ---- */
+.stApp, .stApp p, .stApp li, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stWidgetLabel"] *,
+.stApp [data-testid="stCaptionContainer"] * {color:#EAF0FF;}
+.stApp [data-testid="stWidgetLabel"] p {color:#A5B1DB !important; font-weight:600; letter-spacing:.3px;}
+.stApp h3 {font-weight:800; letter-spacing:.2px;}
+
+/* ---- hero ---- */
+.hero {position:relative; overflow:hidden; border-radius:26px; padding:30px 38px; margin-bottom:16px;
+       background: linear-gradient(120deg, rgba(139,92,246,.35), rgba(34,211,238,.18) 60%, rgba(59,130,246,.30)), #0C1330;
+       border:1px solid rgba(160,175,255,.28); box-shadow:0 0 60px rgba(139,92,246,.25), inset 0 1px 0 rgba(255,255,255,.08);}
+.hero:before {content:""; position:absolute; right:-80px; top:-120px; width:420px; height:420px; border-radius:50%;
+       background: conic-gradient(from 0deg, rgba(34,211,238,.0), rgba(34,211,238,.45), rgba(139,92,246,.0), rgba(244,114,182,.35), rgba(34,211,238,.0));
+       filter: blur(38px); animation: spin 14s linear infinite;}
+@keyframes spin {to {transform: rotate(360deg);}}
+@keyframes pulse {0%,100% {box-shadow:0 0 0 0 rgba(52,211,153,.7);} 70% {box-shadow:0 0 0 9px rgba(52,211,153,0);}}
+.hero .live {display:inline-flex; align-items:center; gap:8px; font-size:.72rem; font-weight:700; letter-spacing:2px;
+       color:#6EE7B7; background:rgba(16,185,129,.14); border:1px solid rgba(52,211,153,.4); border-radius:999px; padding:4px 12px;}
+.hero .live i {width:8px; height:8px; border-radius:50%; background:#34D399; animation:pulse 1.8s infinite;}
+.hero h1 {position:relative; font-size:2.5rem; font-weight:800; margin:12px 0 0 0; padding:0; letter-spacing:-.5px;
+       background:linear-gradient(90deg,#FFFFFF,#A5F3FC 55%,#C4B5FD); -webkit-background-clip:text; background-clip:text;
+       -webkit-text-fill-color:transparent;}
+.hero p {position:relative; margin:6px 0 0 0; color:#C7D2FE !important; font-size:1.05rem;}
+.hero .pills {position:relative; margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;}
+.hero .pill {background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); color:#E0E7FF !important;
+       border-radius:999px; padding:5px 14px; font-size:.82rem;}
+
+/* ---- glass panels ---- */
+div[data-testid="stVerticalBlockBorderWrapper"] {border-radius:20px; background:rgba(14,20,48,.72) !important;
+       border:1px solid rgba(140,155,255,.20) !important; box-shadow:0 8px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+       backdrop-filter: blur(6px);}
+.ctitle {font-size:1.08rem; font-weight:700; color:#FFFFFF; letter-spacing:.2px;}
+.chint {font-size:.86rem; color:#A5B1DB; margin-bottom:4px;}
+
+/* ---- tabs ---- */
+div[role="tablist"] {gap:8px; flex-wrap:wrap; border-bottom:none !important; padding:4px 0 6px 0;}
+button[data-baseweb="tab"], div[data-testid="stTab"] {background:rgba(20,28,64,.85) !important; border:1px solid rgba(140,155,255,.25) !important;
+       border-radius:999px !important; padding:9px 20px; height:auto; transition:all .2s;}
+button[data-baseweb="tab"]:hover {border-color:#22D3EE !important; box-shadow:0 0 16px rgba(34,211,238,.25);}
+button[data-baseweb="tab"] p, div[data-testid="stTab"] p {font-weight:600; color:#B8C4F0 !important; font-size:.95rem;}
 button[data-baseweb="tab"][aria-selected="true"], div[data-testid="stTab"][aria-selected="true"] {
-       background: linear-gradient(120deg,#6D28D9,#4F46E5) !important; border-color: transparent !important;}
-button[data-baseweb="tab"][aria-selected="true"] p, div[data-testid="stTab"][aria-selected="true"] p {color:#fff;}
+       background:linear-gradient(120deg,#7C3AED,#2563EB 60%,#0891B2) !important; border-color:transparent !important;
+       box-shadow:0 0 24px rgba(99,102,241,.55);}
+button[data-baseweb="tab"][aria-selected="true"] p, div[data-testid="stTab"][aria-selected="true"] p {color:#FFFFFF !important;}
 div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"],
 div[data-testid="stTabsHighlight"], div[data-testid="stTabsBorder"] {display:none !important;}
-.kpi {background:#fff; border:1px solid #ECE8FA; border-radius:18px; padding:16px 18px;
-      box-shadow:0 2px 10px rgba(60,30,120,.06); min-height:150px;}
-.kpi .badge {width:44px; height:44px; border-radius:13px; display:flex; align-items:center;
-      justify-content:center; font-size:22px; margin-bottom:10px;}
-.kpi .label {color:#6B6580; font-size:.85rem; font-weight:500;}
-.kpi .value {color:#1F1B2E; font-size:1.8rem; font-weight:800; line-height:1.2;}
-.chip {display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px;
-      font-size:.78rem; font-weight:600;}
-.chip.up {background:#DCFCE7; color:#15803D;} .chip.down {background:#FEE2E2; color:#B91C1C;}
-.chip.flat {background:#EEEAF8; color:#4B4563;}
-.ctitle {font-size:1.05rem; font-weight:700; color:#1F1B2E;}
-.chint {font-size:.85rem; color:#6B6580; margin-bottom:4px;}
-.insight {background: linear-gradient(120deg,#F3EEFF,#EAF1FF); border:1px solid #DDD3FA;
-      border-radius:16px; padding:14px 18px; margin:14px 0; color:#1F1B2E; font-size:1.02rem;}
-.rec {display:flex; gap:14px; align-items:flex-start;}
-.rec .ic {font-size:26px;}
-.rec .tt {font-weight:700; font-size:1.02rem;} .rec .tx {color:#4B4563; font-size:.93rem;}
-.stDownloadButton button {border-radius:999px;}
+
+/* ---- KPI cards ---- */
+.kpi {position:relative; background:linear-gradient(160deg, rgba(24,33,76,.92), rgba(12,18,44,.92)); border:1px solid rgba(140,155,255,.22);
+      border-radius:20px; padding:18px 20px; min-height:160px; overflow:hidden; box-shadow:0 8px 28px rgba(0,0,0,.35);}
+.kpi:before {content:""; position:absolute; left:0; right:0; top:0; height:3px;
+      background:linear-gradient(90deg, var(--c1), var(--c2));}
+.kpi:after {content:""; position:absolute; right:-40px; top:-40px; width:130px; height:130px; border-radius:50%;
+      background:radial-gradient(circle, var(--c1), transparent 65%); opacity:.22;}
+.kpi .badge {width:46px; height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+      font-size:23px; margin-bottom:12px; border:1px solid rgba(255,255,255,.18);}
+.kpi .label {color:#A5B1DB; font-size:.86rem; font-weight:600; letter-spacing:.3px;}
+.kpi .value {color:#FFFFFF; font-size:2rem; font-weight:800; line-height:1.2; text-shadow:0 0 22px var(--c1);}
+.chip {display:inline-block; margin-top:8px; padding:3px 11px; border-radius:999px; font-size:.78rem; font-weight:700;}
+.chip.up {background:rgba(16,185,129,.18); color:#6EE7B7; border:1px solid rgba(52,211,153,.4);}
+.chip.down {background:rgba(248,113,113,.16); color:#FCA5A5; border:1px solid rgba(248,113,113,.4);}
+.chip.flat {background:rgba(148,163,184,.16); color:#CBD5E1; border:1px solid rgba(148,163,184,.35);}
+
+/* ---- insight, recommendations, callouts ---- */
+.insight {background:linear-gradient(120deg, rgba(139,92,246,.22), rgba(34,211,238,.14)); border:1px solid rgba(160,175,255,.32);
+      border-radius:16px; padding:15px 20px; margin:16px 0; color:#EAF0FF; font-size:1.04rem;}
+.insight b {color:#FFFFFF;}
+.rec {display:flex; gap:16px; align-items:flex-start;}
+.rec .ic {font-size:28px;}
+.rec .tt {font-weight:700; font-size:1.05rem; color:#FFFFFF;} .rec .tx {color:#B8C4F0; font-size:.94rem;}
+.callout {border-radius:14px; padding:13px 18px; margin:10px 0; font-size:1rem; font-weight:500;}
+.callout.warn {background:rgba(245,158,11,.13); border:1px solid rgba(251,191,36,.45); color:#FDE68A;}
+.callout.info {background:rgba(59,130,246,.14); border:1px solid rgba(96,165,250,.45); color:#BFDBFE;}
+.callout.bad  {background:rgba(239,68,68,.16); border:1px solid rgba(248,113,113,.55); color:#FECACA;}
+.callout.good {background:rgba(16,185,129,.15); border:1px solid rgba(52,211,153,.5); color:#A7F3D0;}
+
+/* ---- inputs: dark boxes, light text ---- */
+.stApp div[data-baseweb="select"] > div, .stApp div[data-baseweb="input"], .stApp div[data-baseweb="base-input"],
+.stApp .stNumberInput input, .stApp .stDateInput input, .stApp .stDateInput div[data-baseweb="input"] {
+      background:#111A3D !important; color:#EAF0FF !important; border-color:rgba(140,155,255,.35) !important; border-radius:12px !important;}
+.stApp div[data-baseweb="select"] *, .stApp .stDateInput *, .stApp .stNumberInput * {color:#EAF0FF !important;}
+.stApp div[data-baseweb="select"] svg, .stApp .stDateInput svg {fill:#A5B1DB !important;}
+.stApp button[data-testid="stNumberInputStepDown"], .stApp button[data-testid="stNumberInputStepUp"] {background:#18224F !important;}
+/* drop-down lists and the calendar open in a separate layer, so style them here too */
+div[data-baseweb="popover"], div[data-baseweb="popover"] > div, div[data-baseweb="popover"] ul, div[data-baseweb="menu"],
+div[data-baseweb="calendar"], div[data-baseweb="calendar"] * {background-color:#0E1535 !important; color:#EAF0FF !important;}
+div[data-baseweb="popover"] li:hover, div[data-baseweb="popover"] li[aria-selected="true"] {background-color:#223072 !important;}
+div[data-baseweb="calendar"] [aria-selected="true"], div[data-baseweb="calendar"] [aria-selected="true"] * {background-color:#7C3AED !important;}
+div[data-baseweb="calendar"] button:hover {background-color:#223072 !important;}
+.stApp [data-testid="stRadio"] label p {color:#EAF0FF !important; font-weight:600;}
+.stApp [data-testid="stRadio"] label {background:rgba(20,28,64,.8); border:1px solid rgba(140,155,255,.28); border-radius:999px; padding:4px 14px;}
+.stApp [data-testid="stSlider"] [data-testid="stTickBarMin"], .stApp [data-testid="stSlider"] [data-testid="stTickBarMax"],
+.stApp [data-testid="stSliderThumbValue"] {color:#EAF0FF !important;}
+.stApp [data-testid="stProgress"] p {color:#EAF0FF !important;}
+.stApp [data-testid="stProgress"] > div > div {background:rgba(148,163,255,.2) !important;}
+.stApp [data-testid="stProgress"] > div > div > div {background:linear-gradient(90deg,#22D3EE,#8B5CF6) !important;}
+
+/* ---- metrics, tables, buttons ---- */
+.stApp [data-testid="stMetric"] {background:rgba(20,28,64,.7); border:1px solid rgba(140,155,255,.2); border-radius:14px; padding:10px 14px; margin-bottom:8px;}
+.stApp [data-testid="stMetricLabel"] * {color:#A5B1DB !important;}
+.stApp [data-testid="stMetricValue"] * {color:#FFFFFF !important; font-weight:800;}
+.stApp [data-testid="stTable"] table {background:transparent !important; color:#EAF0FF !important; width:100%;}
+.stApp [data-testid="stTable"] th {background:#18224F !important; color:#22D3EE !important; border-color:rgba(140,155,255,.25) !important;}
+.stApp [data-testid="stTable"] td {background:transparent !important; color:#EAF0FF !important; border-color:rgba(140,155,255,.18) !important;}
+.stApp [data-testid="stTable"] tr:hover td {background:rgba(34,211,238,.07) !important;}
+.stDownloadButton button {border-radius:999px; background:rgba(34,211,238,.10) !important; border:1px solid rgba(34,211,238,.55) !important;
+      color:#A5F3FC !important; font-weight:700;}
+.stDownloadButton button:hover {background:rgba(34,211,238,.22) !important; box-shadow:0 0 18px rgba(34,211,238,.4);}
+.stDownloadButton button p {color:#A5F3FC !important;}
+.foot {text-align:center; color:#7C89BE; font-size:.82rem; margin-top:28px;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -88,9 +173,12 @@ low, high = sales["date"].min().date(), sales["date"].max().date()
 
 # ---------- header and filters ----------
 st.markdown(f"""
-<div class="hero"><h1>📈 Demand Forecasting Studio</h1>
+<div class="hero"><span class="live"><i></i>AI FORECAST ENGINE · ONLINE</span>
+<h1>Demand Forecasting Studio</h1>
 <p>See what is selling, what will sell next, and how much stock to keep.</p>
-<span class="pill">Data: {low} to {high} &nbsp;•&nbsp; Forecasts start the day after the data ends, not today</span></div>
+<div class="pills"><span class="pill">📅 Data: {low} to {high}</span>
+<span class="pill">🔮 Forecast starts the day after the data ends</span>
+<span class="pill">🧠 5 models compared · best one chosen automatically</span></div></div>
 """, unsafe_allow_html=True)
 
 with st.container(border=True):
@@ -106,7 +194,7 @@ view = full[full["date"].between(pd.Timestamp(start), pd.Timestamp(end))]
 one = view[view["family"] == family]
 best = metrics[(metrics["store_nbr"] == store) & (metrics["best"] == 1)]
 if view.empty or one.empty:
-    st.warning("No data in the chosen dates. Please widen the date range.")
+    callout("warn", "No data in the chosen dates. Please widen the date range.")
     st.stop()
 
 
@@ -127,13 +215,14 @@ def chip_for(change, text="vs same period last year"):
     return (f"{arrow} {change:+.0f}% {text}", direction)
 
 
-TONES = {"purple": "linear-gradient(135deg,#EDE7FF,#DCD0FF)", "blue": "linear-gradient(135deg,#E3EEFF,#CFE0FF)",
-         "teal": "linear-gradient(135deg,#DDF6F5,#BFEDEB)", "amber": "linear-gradient(135deg,#FFF1D6,#FFE2A8)"}
+TONES = {"purple": ("rgba(139,92,246,.45)", "#8B5CF6", "#C084FC"), "blue": ("rgba(59,130,246,.45)", "#3B82F6", "#22D3EE"),
+         "teal": ("rgba(52,211,153,.40)", "#10B981", "#22D3EE"), "amber": ("rgba(251,191,36,.40)", "#F59E0B", "#F472B6")}
 
 
 def kpi(col, icon, label, value, chip=None, tone="purple"):
     chip_html = f'<span class="chip {chip[1]}">{chip[0]}</span>' if chip else ""
-    col.markdown(f'<div class="kpi"><div class="badge" style="background:{TONES[tone]}">{icon}</div>'
+    bg, c1, c2 = TONES[tone]
+    col.markdown(f'<div class="kpi" style="--c1:{c1};--c2:{c2}"><div class="badge" style="background:{bg}">{icon}</div>'
                  f'<div class="label">{label}</div><div class="value">{value}</div>{chip_html}</div>',
                  unsafe_allow_html=True)
 
@@ -141,16 +230,19 @@ def kpi(col, icon, label, value, chip=None, tone="purple"):
 def style(fig, height=360, unified=True):
     fig.update_layout(height=height, margin=dict(t=10, b=10, l=10, r=10), title=None,
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      font=dict(color=INK), legend=dict(orientation="h", y=1.12, x=0),
-                      hovermode="x unified" if unified else "closest")
-    fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(gridcolor=GRID, zeroline=False)
+                      font=dict(color=TEXT, size=13), legend=dict(orientation="h", y=1.12, x=0, font=dict(color=TEXT)),
+                      hovermode="x unified" if unified else "closest",
+                      hoverlabel=dict(bgcolor="#0B1128", bordercolor=ACCENT, font=dict(color=TEXT)))
+    fig.update_xaxes(showgrid=False, tickfont=dict(color=MUTED), linecolor=GRID, automargin=True)
+    fig.update_yaxes(gridcolor=GRID, zeroline=False, tickfont=dict(color=MUTED), automargin=True)
     return fig
 
 
 def timeline(fig):
     """Adds quick-range buttons and a drag slider under a time chart."""
-    fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.07), rangeselector=dict(
+    fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.07, bgcolor="#0E1535", bordercolor="#2A3568"),
+                     rangeselector=dict(bgcolor="#18224F", activecolor="#7C3AED", bordercolor="#2A3568", borderwidth=1,
+                                        font=dict(color=TEXT),
         buttons=[dict(count=1, label="1M", step="month", stepmode="backward"),
                  dict(count=3, label="3M", step="month", stepmode="backward"),
                  dict(count=6, label="6M", step="month", stepmode="backward"),
@@ -163,14 +255,18 @@ def panel(fig, title, hint, height=360, unified=True):
     with st.container(border=True):
         st.markdown(f'<div class="ctitle">{title}</div><div class="chint">{hint}</div>',
                     unsafe_allow_html=True)
-        st.plotly_chart(style(fig, height, unified), config=CONFIG)
+        st.plotly_chart(style(fig, height, unified), config=CONFIG, theme=None)
 
 
 def highlight_bar(labels, values, hover="%{x}: %{y:,.0f}"):
     top = max(values)
     return go.Figure(go.Bar(x=labels, y=values, hovertemplate=hover + "<extra></extra>",
-                            marker=dict(color=[PURPLE if v == top else LAV for v in values],
+                            marker=dict(color=[ACCENT if v == top else DIM for v in values],
                                         cornerradius=8)))
+
+
+def callout(kind, text):
+    st.markdown(f'<div class="callout {kind}">{text}</div>', unsafe_allow_html=True)
 
 
 def download(df, name, key):
@@ -222,16 +318,17 @@ with tabs[0]:
     with left:
         fig = go.Figure()
         fig.add_scatter(x=daily["date"], y=daily["sales"], name="Daily sales",
-                        line=dict(color=LAV, width=1))
+                        line=dict(color="rgba(165,177,219,.45)", width=1))
         fig.add_scatter(x=daily["date"], y=daily["avg28"], name="28-day average",
-                        line=dict(color=PURPLE, width=3))
+                        line=dict(color=ACCENT, width=3))
         panel(timeline(fig), "Daily sales, all products in the store",
-              "Light line = each day. Dark line = smoother 28-day average, so the real trend is easy to see. "
+              "Faint line = each day. Bright line = smoother 28-day average, so the real trend is easy to see. "
               "Use the buttons or drag the slider to zoom.", 420)
     with right:
         share = view.groupby("family", as_index=False)["sales"].sum()
-        pie = px.pie(share, names="family", values="sales", hole=0.6)
-        pie.update_traces(textinfo="percent", hovertemplate="%{label}: %{value:,.0f}<extra></extra>")
+        pie = px.pie(share, names="family", values="sales", hole=0.6,
+                     color_discrete_sequence=[ACCENT, VIOLET, PINK, AMBER, GREEN, BLUE])
+        pie.update_traces(textinfo="percent", textfont=dict(color="#FFFFFF", size=13), marker=dict(line=dict(color="#060914", width=2)), hovertemplate="%{label}: %{value:,.0f}<extra></extra>")
         panel(pie, "Share of demand", "Which products make up your sales.", 420, unified=False)
 
 # ---------- 2. Sales analysis ----------
@@ -242,11 +339,11 @@ with tabs[1]:
     m1, m2 = st.columns(2)
     with m1:
         fig = go.Figure(go.Scatter(x=monthly["date"], y=monthly["sales"], mode="lines+markers",
-                                   line=dict(color=PURPLE, width=3), fill="tozeroy",
-                                   fillcolor="rgba(109,40,217,.10)", name="Monthly"))
+                                   line=dict(color=ACCENT, width=3), fill="tozeroy",
+                                   fillcolor="rgba(34,211,238,.12)", name="Monthly"))
         panel(timeline(fig), "Monthly sales", "Rising line = growing demand. First and last months may be partial.")
     with m2:
-        fig = go.Figure(go.Scatter(x=weekly["date"], y=weekly["sales"], line=dict(color=BLUE, width=2.5),
+        fig = go.Figure(go.Scatter(x=weekly["date"], y=weekly["sales"], line=dict(color=VIOLET, width=2.5),
                                    name="Weekly"))
         panel(timeline(fig), "Weekly sales", "Weekly totals smooth out day-to-day noise.")
     w = one.assign(wd=one["date"].dt.dayofweek).groupby("wd")["sales"].mean()
@@ -255,12 +352,12 @@ with tabs[1]:
     with s1:
         names = [calendar.day_name[i] for i in w.index]
         panel(highlight_bar(names, w.round(0).tolist()), "Busiest days of the week",
-              f"Dark bar = busiest day (<b>{names[int(np.argmax(w.values))]}</b>). Use it to plan daily stock.",
+              f"Bright bar = busiest day (<b>{names[int(np.argmax(w.values))]}</b>). Use it to plan daily stock.",
               300, unified=False)
     with s2:
         names = [calendar.month_abbr[i] for i in mth.index]
         panel(highlight_bar(names, mth.round(0).tolist()), "Seasonality: average sales by month",
-              f"Dark bar = strongest month (<b>{names[int(np.argmax(mth.values))]}</b>).", 300, unified=False)
+              f"Bright bar = strongest month (<b>{names[int(np.argmax(mth.values))]}</b>).", 300, unified=False)
     p1, p2 = st.columns(2)
     promo = one.assign(k=np.where(one["onpromotion"] > 0, "Promotion", "No promotion")).groupby("k")["sales"].mean()
     hol = one.assign(k=np.where(one["is_holiday"] == 1, "National holiday", "Normal day")).groupby("k")["sales"].mean()
@@ -293,17 +390,17 @@ with tabs[2]:
     st.write("")
     hist = mine(sales).tail(180)
     fig = go.Figure()
-    fig.add_scatter(x=hist["date"], y=hist["sales"], name="Actual sales", line=dict(color=GREY, width=2))
+    fig.add_scatter(x=hist["date"], y=hist["sales"], name="Actual sales", line=dict(color=MUTED, width=2))
     fig.add_scatter(x=f["date"], y=(f["forecast"] + 1.65 * err), line=dict(width=0), showlegend=False,
                     hoverinfo="skip")
     fig.add_scatter(x=f["date"], y=(f["forecast"] - 1.65 * err).clip(lower=0), line=dict(width=0),
-                    fill="tonexty", fillcolor="rgba(109,40,217,.15)", name="Likely range (approx.)",
+                    fill="tonexty", fillcolor="rgba(139,92,246,.25)", name="Likely range (approx.)",
                     hoverinfo="skip")
-    fig.add_scatter(x=f["date"], y=f["forecast"], name="Forecast", line=dict(color=PURPLE, width=3, dash="dash"))
+    fig.add_scatter(x=f["date"], y=f["forecast"], name="Forecast", line=dict(color=ACCENT, width=3, dash="dash"))
     panel(timeline(fig), f"Last 180 days and the next {days} days",
-          "Grey = what really sold. Purple dashed = what the model expects. The shaded band is a rough "
+          "Grey = what really sold. Cyan dashed = what the model expects. The shaded band is a rough "
           "range based on the model's typical error.", 440)
-    st.info("Assumes no promotions and that past patterns continue. Errors usually grow the further ahead we look.")
+    callout("info", "Assumes no promotions and that past patterns continue. Errors usually grow the further ahead we look.")
     download(f, "forecast.csv", "dl_forecast")
 
 # ---------- 4. Products ----------
@@ -315,7 +412,7 @@ with tabs[3]:
             tone="purple")
     st.write("")
     bar = highlight_bar(order["family"].str.title().tolist(), order["total_sales"].round(0).tolist())
-    panel(bar, "Demand by product family", "Dark bar = highest-demand product. 'yoy' = last 90 days vs same period last year.",
+    panel(bar, "Demand by product family", "Bright bar = highest-demand product. 'yoy' = last 90 days vs same period last year.",
           300, unified=False)
     with st.container(border=True):
         st.markdown('<div class="ctitle">⚖️ Compare two products side by side</div>', unsafe_allow_html=True)
@@ -324,9 +421,13 @@ with tabs[3]:
         pb = b.selectbox("Product B", families, index=min(1, len(families) - 1), key="cmp_b")
         wk = view[view["family"].isin([pa, pb])].groupby("family").resample("W", on="date")["sales"].sum()
         wk = wk.reset_index()
-        fig = px.line(wk, x="date", y="sales", color="family")
+        fig = px.line(wk, x="date", y="sales", color="family",
+                      color_discrete_sequence=[ACCENT, PINK, VIOLET, AMBER, GREEN])
         fig.update_traces(line=dict(width=2.5))
-        st.plotly_chart(timeline(style(fig, 380)), config=CONFIG)
+        fig.update_layout(legend_title_text="")
+        fig.update_xaxes(title=None)
+        fig.update_yaxes(title=None)
+        st.plotly_chart(timeline(style(fig, 380)), config=CONFIG, theme=None)
         for col, name in zip(st.columns(2), [pa, pb]):
             with col:
                 srow = summary[summary["family"] == name].iloc[0]
@@ -342,7 +443,7 @@ with tabs[3]:
 
 # ---------- 5. Inventory ----------
 with tabs[4]:
-    st.warning("The dataset has no stock or supplier data. Stock and lead time below are assumptions you can change.")
+    callout("warn", "The dataset has no stock or supplier data. Stock and lead time below are assumptions you can change.")
     fvals = fc["forecast"].to_numpy()
     row = best_row()
     err = float(row["RMSE"]) if row is not None else 0.0
@@ -362,17 +463,17 @@ with tabs[4]:
     top = max(stock, r["reorder_point"]) * 1.4 + 1
     gauge = go.Figure(go.Indicator(
         mode="gauge+number", value=stock, number=dict(valueformat=",.0f"),
-        gauge=dict(axis=dict(range=[0, top]), bar=dict(color=PURPLE, thickness=0.28),
-                   steps=[dict(range=[0, r["reorder_point"]], color="#FECACA"),
-                          dict(range=[r["reorder_point"], top], color="#BBF7D0")],
-                   threshold=dict(line=dict(color="#B91C1C", width=4), value=r["reorder_point"]))))
+        gauge=dict(axis=dict(range=[0, top], tickcolor=MUTED, tickfont=dict(color=MUTED)), bar=dict(color=ACCENT, thickness=0.28), bgcolor="rgba(0,0,0,0)", borderwidth=0,
+                   steps=[dict(range=[0, r["reorder_point"]], color="rgba(239,68,68,.40)"),
+                          dict(range=[r["reorder_point"], top], color="rgba(16,185,129,.35)")],
+                   threshold=dict(line=dict(color="#F87171", width=4), value=r["reorder_point"]))))
     g1, g2 = st.columns([1, 1])
     with g1:
         with st.container(border=True):
-            st.markdown('<div class="ctitle">Stock level</div><div class="chint">Purple needle = your stock. '
+            st.markdown('<div class="ctitle">Stock level</div><div class="chint">Cyan bar = your stock. '
                         'Red line = reorder point. Red zone means order now.</div>', unsafe_allow_html=True)
-            gauge.update_layout(height=280, margin=dict(t=20, b=10, l=30, r=30), paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(gauge, config=CONFIG)
+            gauge.update_layout(height=280, margin=dict(t=20, b=10, l=50, r=50), paper_bgcolor="rgba(0,0,0,0)", font=dict(color=TEXT, size=14))
+            st.plotly_chart(gauge, config=CONFIG, theme=None)
     with g2:
         with st.container(border=True):
             st.markdown('<div class="ctitle">How long will stock last?</div>'
@@ -382,9 +483,9 @@ with tabs[4]:
             st.progress(float(min(cover / (2 * lead), 1.0)), text=f"Supplier lead time: {lead} days "
                         "(full bar = twice the lead time)")
             if r["low_stock"]:
-                st.error("🚨 LOW STOCK: reorder now.")
+                callout("bad", "🚨 LOW STOCK: reorder now.")
             else:
-                st.success("✅ Stock is above the reorder point.")
+                callout("good", "✅ Stock is above the reorder point.")
     download(pd.DataFrame([{"family": family, "stock": stock, "lead_time": lead, **r}]),
              "inventory.csv", "dl_inventory")
 
@@ -400,33 +501,33 @@ with tabs[5]:
                         '% error on 90 days the model never saw.</div>', unsafe_allow_html=True)
             gauge = go.Figure(go.Indicator(mode="gauge+number", value=0 if pd.isna(acc) else acc,
                                            number=dict(suffix="%", valueformat=".1f"),
-                                           gauge=dict(axis=dict(range=[0, 100]), bar=dict(color=PURPLE, thickness=0.3),
-                                                      steps=[dict(range=[0, 70], color="#FECACA"),
-                                                             dict(range=[70, 85], color="#FDE68A"),
-                                                             dict(range=[85, 100], color="#BBF7D0")])))
-            gauge.update_layout(height=260, margin=dict(t=20, b=10, l=30, r=30), paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(gauge, config=CONFIG)
+                                           gauge=dict(axis=dict(range=[0, 100], tickcolor=MUTED, tickfont=dict(color=MUTED)), bar=dict(color=ACCENT, thickness=0.3), bgcolor="rgba(0,0,0,0)", borderwidth=0,
+                                                      steps=[dict(range=[0, 70], color="rgba(239,68,68,.40)"),
+                                                             dict(range=[70, 85], color="rgba(245,158,11,.40)"),
+                                                             dict(range=[85, 100], color="rgba(16,185,129,.38)")])))
+            gauge.update_layout(height=260, margin=dict(t=20, b=10, l=50, r=50), paper_bgcolor="rgba(0,0,0,0)", font=dict(color=TEXT, size=14))
+            st.plotly_chart(gauge, config=CONFIG, theme=None)
             st.caption(f"Winning model: **{row['model']}**" if row is not None else "")
     with g2:
         ordered = m.sort_values("RMSE", ascending=False)
         fig = go.Figure(go.Bar(y=ordered["model"], x=ordered["RMSE"], orientation="h",
-                               marker=dict(color=[PURPLE if b else LAV for b in ordered["best"]], cornerradius=8),
+                               marker=dict(color=[ACCENT if b else DIM for b in ordered["best"]], cornerradius=8),
                                hovertemplate="%{y}: %{x:,.1f}<extra></extra>"))
         panel(fig, "Model comparison (lower error is better)",
-              "RMSE on the 90-day test period. Dark bar = the model chosen on the earlier validation period. "
+              "RMSE on the 90-day test period. Bright bar = the model chosen on the earlier validation period. "
               "Simple models are included so we can check the complex ones are worth it.", 260, unified=False)
     with st.container(border=True):
         st.markdown('<div class="ctitle">Full scores</div><div class="chint">MAE and RMSE are in units. '
                     'MAPE is a percentage and skips zero-sales days.</div>', unsafe_allow_html=True)
-        st.dataframe(m.round(2), hide_index=True)
+        st.table(m.set_index("model").style.format({"valid_RMSE": "{:,.2f}", "MAE": "{:,.2f}", "RMSE": "{:,.2f}", "MAPE": "{:.2f}%", "best": "{:d}"}))
     model = st.selectbox("Model to plot", m.sort_values("best", ascending=False)["model"])
     bt = mine(backtest)
     bt = bt[bt["model"] == model]
     fig = go.Figure()
-    fig.add_scatter(x=bt["date"], y=bt["actual"], name="Actual", line=dict(color=GREY, width=2.5))
-    fig.add_scatter(x=bt["date"], y=bt["predicted"], name="Predicted", line=dict(color=PURPLE, width=3, dash="dot"))
+    fig.add_scatter(x=bt["date"], y=bt["actual"], name="Actual", line=dict(color=MUTED, width=2.5))
+    fig.add_scatter(x=bt["date"], y=bt["predicted"], name="Predicted", line=dict(color=ACCENT, width=3, dash="dot"))
     panel(timeline(fig), "Actual vs predicted (unseen test period)",
-          "The closer the purple line follows the grey line, the better the model.", 400)
+          "The closer the cyan line follows the grey line, the better the model.", 400)
     download(m, "model_comparison.csv", "dl_models")
 
 # ---------- 7. Recommendations ----------
@@ -454,3 +555,5 @@ with tabs[6]:
                         f'{r["family"].title()} &nbsp;·&nbsp; {head}</div><div class="tx">{text}</div></div></div>',
                         unsafe_allow_html=True)
     download(pd.DataFrame(lines), "recommendations.csv", "dl_recs")
+
+st.markdown('<div class="foot">Demand Forecasting Studio · Python · scikit-learn · Plotly · Streamlit</div>', unsafe_allow_html=True)
